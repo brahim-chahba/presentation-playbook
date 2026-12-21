@@ -1,0 +1,11 @@
+node_modules/
+qa-shots/
+*.log
+.DS_Store
+Thumbs.db
+__pycache__/
+.vscode/
+.idea/
+# local exports
+*.pptx
+/*.pdf

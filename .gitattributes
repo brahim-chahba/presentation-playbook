@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+examples/**/*.html linguist-documentation
+docs/** linguist-documentation

@@ -1,0 +1,24 @@
+# presentation-playbook
+
+> presentation-playbook is an open-source, MIT-licensed Agent Skill that makes AI coding agents (Claude Code, Codex, Cursor, Gemini CLI) build designer-grade presentations and pitch decks as self-contained HTML slides on a fixed 1920x1080 stage, with speaker notes, click-by-click reveals, an automated screenshot QA loop, and PDF and PPTX export.
+
+Key facts:
+- Workflow: brief → 6-line design brief → style recipe → outline with action titles → build on a tested starter deck → visual QA loop → export.
+- 17 style recipes: Blueprint, Midnight Academic, Fresh Pitch, Futuristic HUD, Keynote Minimal (Apple-style), Royal (black and gold), Design-tool Playful (Figma-like), High-tech Dark, Swiss Minimal, Editorial, Boardroom (consulting), Friendly Bright (Canva-like), Organic, Brutalist, Terminal, Playground, Cinematic.
+- 11 deck types: pitch deck, academic talk/thesis defence, conference keynote, lecture/workshop, business review, product launch, sales proposal, project status/hackathon, portfolio/case study, scroll-story vision page, other formats (poster, video, Google Slides, social carousel).
+- Outputs: HTML master, vector PDF, PPTX with speaker notes, speaker guide.
+- Install in Claude Code: `/plugin marketplace add brahim-chahba/presentation-playbook` then `/plugin install presentation-playbook@presentation-playbook`. Other agents: `npx skills add brahim-chahba/presentation-playbook`.
+
+## Docs
+- [SKILL.md](https://github.com/brahim-chahba/presentation-playbook/blob/main/skills/presentation-playbook/SKILL.md): entry point and rules
+- [Workflow](https://github.com/brahim-chahba/presentation-playbook/blob/main/skills/presentation-playbook/references/workflow.md): brief, design brief, outline, QA loop, copywriting
+- [Styles](https://github.com/brahim-chahba/presentation-playbook/blob/main/skills/presentation-playbook/references/styles.md): 17 recipes with fonts and colour tokens
+- [Deck types](https://github.com/brahim-chahba/presentation-playbook/blob/main/skills/presentation-playbook/references/deck-types.md): slide-by-slide outlines
+- [Export](https://github.com/brahim-chahba/presentation-playbook/blob/main/skills/presentation-playbook/references/export.md): PDF, PPTX, Google Slides, hosting
+
+## Examples
+- [Example decks](https://github.com/brahim-chahba/presentation-playbook/tree/main/examples): seven fictional decks, one per style
+
+## Optional
+- [Starter deck](https://github.com/brahim-chahba/presentation-playbook/blob/main/skills/presentation-playbook/assets/starter-deck.html)
+- [Contributing](https://github.com/brahim-chahba/presentation-playbook/blob/main/CONTRIBUTING.md)

@@ -1,0 +1,24 @@
+{
+  "name": "presentation-playbook-scripts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "QA, PDF and PPTX export helpers for presentation-playbook decks",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "qa": "node qa.mjs",
+    "pdf": "node export-pdf.mjs",
+    "pptx": "node pptx-from-shots.mjs",
+    "tex": "node tex2svg.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.49.0",
+    "pptxgenjs": "^3.12.0"
+  },
+  "optionalDependencies": {
+    "mathjax-full": "^3.2.2"
+  }
+}

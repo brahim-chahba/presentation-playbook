@@ -1,0 +1,19 @@
+name: Style or deck-type request
+description: Suggest a new style recipe or presentation type
+labels: [enhancement]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Style or deck type
+      placeholder: "e.g. Bauhaus, medical conference poster, investor update"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Who would use it, and for what?
+  - type: textarea
+    id: refs
+    attributes:
+      label: Visual references (links to public work)

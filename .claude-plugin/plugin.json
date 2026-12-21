@@ -1,0 +1,25 @@
+{
+  "name": "presentation-playbook",
+  "version": "1.0.0",
+  "description": "Agent skill for designer-grade HTML presentations and pitch decks: 17 style recipes, 11 deck-type outlines, speaker notes, automated visual QA, PDF and PPTX export.",
+  "author": {
+    "name": "brahim-chahba",
+    "url": "https://github.com/brahim-chahba"
+  },
+  "homepage": "https://github.com/brahim-chahba/presentation-playbook",
+  "repository": "https://github.com/brahim-chahba/presentation-playbook",
+  "license": "MIT",
+  "keywords": [
+    "presentation",
+    "slides",
+    "slide-deck",
+    "pitch-deck",
+    "keynote",
+    "html-slides",
+    "pptx",
+    "pdf",
+    "agent-skill",
+    "claude-code"
+  ],
+  "icon": ".claude-plugin/icon.png"
+}

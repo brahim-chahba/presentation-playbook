@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a transformer reads a sentence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* DESIGN BRIEF
+   VOICE   technical explainer for a class, speaker-led, 6 slides
+   IDEA    a language model reads by relating every token to every other token
+   PICTURE engineering drawing sheet: grid, frame, ruler ticks, lines that draw themselves
+   COLOUR  blueprint blue ground, white linework, amber for the one thing to look at
+   TYPE    Space Grotesk + IBM Plex Mono
+   LAYOUT  fixed 1920x1080 stage; statement left, drawing right */
+
+/* ===== 1. TOKENS ===== */
+:root{
+  color-scheme:dark;
+  --stage-bg:#054F96; --bg:#087BE5; --panel:rgba(5,79,150,.35);
+  --ink:#FFFFFF; --ink-2:#CFF4FF; --ink-3:rgba(255,255,255,.78); --line:rgba(255,255,255,.55);
+  --accent:#FFD166; --accent-2:#00BFFF; --ok:#B8FFD9; --bad:#FF4136;
+  --f-disp:'Space Grotesk',system-ui,sans-serif; --f-text:'Space Grotesk',system-ui,sans-serif; --f-mono:'IBM Plex Mono',ui-monospace,monospace;
+  --radius:4px; --ease:cubic-bezier(.16,1,.3,1);
+}
+.slide{
+  background-color:var(--bg);
+  background-image:
+    linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px),
+    linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px;
+}
+.slide::after{content:"";position:absolute;inset:28px;border:1.5px solid rgba(255,255,255,.6);pointer-events:none}
+.slide::before{content:"";position:absolute;left:30px;right:30px;top:30px;height:14px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.6) 0 1.5px,transparent 1.5px 24px);pointer-events:none}
+
+/* ===== 2. FIXED 16:9 STAGE (never change) ===== */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--stage-bg)}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg)}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .5s var(--ease)}
+.slide.active{visibility:visible;opacity:1;pointer-events:auto;z-index:1}
+img,video,canvas,svg{max-width:100%;max-height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@page{size:1920px 1080px;margin:0}
+@media print{
+  html,body{width:1920px;height:auto;overflow:visible}
+  .deck-viewport{position:static;overflow:visible}
+  .deck-stage{position:static;width:1920px;height:auto;transform:none!important}
+  .slide{position:relative;visibility:visible!important;opacity:1!important;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .slide:last-child{break-after:auto}
+  .reveal,[data-step]{opacity:1!important;transform:none!important}
+  .draw{stroke-dashoffset:0!important}
+  .bar .t i{width:var(--w)!important}
+  #notes,#progress{display:none!important}
+}
+
+/* ===== 3. TYPE + LAYOUT PRIMITIVES (sizes are stage px: 1920 wide) ===== */
+body{font-family:var(--f-text);color:var(--ink);-webkit-font-smoothing:antialiased}
+.slide{font-size:28px;line-height:1.45} /* base: stray text never falls back to 16px */
+.frame{position:absolute;inset:104px 128px 128px;display:flex;flex-direction:column;gap:40px}
+.center{justify-content:center}
+h1{font:700 128px/.96 var(--f-disp);letter-spacing:-.035em}
+h2{font:700 68px/1.04 var(--f-disp);letter-spacing:-.02em;max-width:24ch}
+h3{font:600 34px/1.2 var(--f-disp);color:var(--ink)}
+.kicker{font:500 22px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.lead{font-size:36px;line-height:1.4;color:var(--ink-2);max-width:40ch}
+p,li{font-size:30px;line-height:1.45;color:var(--ink-2)}
+ul.clean{list-style:none;display:grid;gap:22px}
+ul.clean li{padding-left:34px;position:relative}
+ul.clean li::before{content:"";position:absolute;left:0;top:.55em;width:14px;height:14px;border-radius:3px;background:var(--accent)}
+b,strong{color:var(--ink);font-weight:600}
+.accent{color:var(--accent)} .accent-2{color:var(--accent-2)} .ok{color:var(--ok)} .bad{color:var(--bad)}
+.mono{font-family:var(--f-mono)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;flex:1}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
+.fill{flex:1}
+.fill>.card{justify-content:flex-end}
+.fill>.card p{min-height:2.9em}
+.fill>.card .n{font:700 120px/.9 var(--f-disp);letter-spacing:-.04em;margin-bottom:auto}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--radius);padding:36px 40px;display:flex;flex-direction:column;gap:14px}
+.card .n{font:600 22px var(--f-mono);color:var(--accent)}
+.big{font:700 300px/.82 var(--f-disp);letter-spacing:-.05em;color:var(--accent)}
+.take{margin-top:auto;border-left:5px solid var(--accent);padding:6px 0 6px 28px;font-size:32px;line-height:1.35;color:var(--ink);max-width:62ch}
+table.t{width:100%;border-collapse:collapse}
+table.t th{font:500 20px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:0 24px 18px 0;border-bottom:1.5px solid var(--line)}
+table.t td{font-size:31px;line-height:1.35;color:var(--ink-2);padding:22px 24px 22px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.t td:first-child{color:var(--ink);font-weight:600}
+.bars{display:grid;gap:26px}
+.bar{display:grid;grid-template-columns:260px 1fr 150px;align-items:center;gap:24px;font-size:28px;color:var(--ink-2)}
+.bar .t{height:44px;border-radius:calc(var(--radius) / 2);background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.bar .t i{display:block;height:100%;width:0;background:var(--accent);transition:width 1.2s var(--ease) .4s}
+.slide.in .bar .t i{width:var(--w)}
+.bar b{font:700 36px var(--f-disp);color:var(--ink);text-align:right}
+.ft{position:absolute;left:128px;right:128px;bottom:48px;display:flex;justify-content:space-between;font:500 20px var(--f-mono);letter-spacing:.06em;color:var(--ink-3);z-index:3}
+
+/* ===== 4. MOTION ===== */
+/* entrance: every .reveal fades up when its slide opens; stagger with style="--d:N" */
+.reveal{opacity:0;transform:translateY(28px)}
+.slide.in .reveal{opacity:1;transform:none;transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:calc(var(--d,0) * 120ms + 80ms)}
+/* click steps: data-step="1" appears on the 1st click, data-until="3" hides it again on the 3rd */
+[data-step]{opacity:0;transform:translateY(16px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+[data-step].on{opacity:1;transform:none}
+/* count-up: <b data-count="38" data-suffix="%">38%</b> (write the final value in the HTML so print/PDF shows it) */
+/* bars: <div class="bar"><span>Label</span><div class="t"><i style="--w:72%"></i></div><b>72%</b></div> */
+/* SVG line drawing: <path class="draw" pathLength="1" ...> */
+.draw{stroke-dasharray:1;stroke-dashoffset:1}
+.slide.in .draw{stroke-dashoffset:0;transition:stroke-dashoffset 1.4s var(--ease) calc(var(--d,0) * 120ms + 200ms)}
+
+/* ===== EXAMPLE-SPECIFIC ===== */
+.kicker{color:var(--ink-2)}
+.tok{font:500 26px var(--f-mono);fill:#fff}
+.box{fill:rgba(5,79,150,.55);stroke:#fff;stroke-width:2}
+.lbl{font:500 20px var(--f-mono);fill:var(--ink-2);letter-spacing:.12em}
+.dim{stroke:rgba(255,255,255,.7);stroke-width:1.5;fill:none}
+.bar .t i{background:var(--accent)}
+.bar:not(:first-child) .t i{background:rgba(255,255,255,.75)}
+
+/* ===== 5. PRESENTER CHROME (outside the stage) ===== */
+.slide aside.notes{display:none}
+#notes{position:fixed;right:16px;bottom:16px;width:min(560px,92vw);max-height:46vh;overflow:auto;background:rgba(10,14,22,.95);color:#e9eef6;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:16px 20px;font:15px/1.55 system-ui,sans-serif;z-index:100}
+#notes .nh{font-weight:700;opacity:.7;margin-bottom:8px}
+#notes p{font-size:15px;color:inherit;margin:0 0 8px}
+#progress{position:fixed;left:0;bottom:0;height:3px;width:0;background:var(--accent);z-index:99;transition:width .4s var(--ease)}
+</style>
+</head>
+<body>
+<div class="deck-viewport"><div class="deck-stage">
+<section class="slide" aria-label="Title" data-time="0:40">
+  <div class="frame center">
+    <div class="grid-2">
+      <div style="display:flex;flex-direction:column;gap:36px">
+        <div class="kicker reveal">Engineering notes · Sheet 01</div>
+        <h1 class="reveal" style="--d:1;font-size:100px">How a transformer<br><span class="accent">reads a sentence.</span></h1>
+        <p class="lead reveal" style="--d:2">From raw text to the next word, in five drawn steps.</p>
+        <p class="mono reveal" style="--d:3;font-size:22px;color:var(--ink-3)">SCALE 1:1 · REV A · 6 SHEETS</p>
+      </div>
+      <svg viewBox="0 0 760 560" width="760" height="560" aria-hidden="true">
+        <g class="reveal" style="--d:2">
+          <rect class="box" x="20" y="380" width="130" height="70"/><text class="tok" x="85" y="424" text-anchor="middle">The</text>
+          <rect class="box" x="170" y="380" width="130" height="70"/><text class="tok" x="235" y="424" text-anchor="middle">cat</text>
+          <rect class="box" x="320" y="380" width="130" height="70"/><text class="tok" x="385" y="424" text-anchor="middle">sat</text>
+          <rect class="box" x="470" y="380" width="130" height="70"/><text class="tok" x="535" y="424" text-anchor="middle">on</text>
+          <rect x="620" y="380" width="130" height="70" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="8 6"/><text class="tok" x="685" y="424" text-anchor="middle" style="fill:var(--accent)">?</text>
+        </g>
+        <path class="draw" pathLength="1" style="--d:3" d="M85 380 C 85 220, 685 220, 685 380" stroke="var(--accent)" stroke-width="3" fill="none"/>
+        <path class="draw" pathLength="1" style="--d:4" d="M235 380 C 235 270, 685 270, 685 380" stroke="#fff" stroke-width="2" fill="none"/>
+        <path class="draw" pathLength="1" style="--d:5" d="M385 380 C 385 310, 685 310, 685 380" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7"/>
+        <path class="dim" d="M20 500 H750 M20 488 V512 M750 488 V512"/>
+        <text class="lbl" x="385" y="540" text-anchor="middle">CONTEXT WINDOW</text>
+        <text class="lbl" x="385" y="200" text-anchor="middle" style="fill:var(--accent)">ATTENTION</text>
+      </svg>
+    </div>
+  </div>
+  <aside class="notes"><p>Today we open the box: what happens between typing a sentence and the model writing the next word.</p></aside>
+</section>
+
+<section class="slide" aria-label="Pipeline" data-sec="Sheet 02 · Pipeline" data-time="1:30">
+  <div class="frame">
+    <div class="kicker reveal">Sheet 02</div>
+    <h2 class="reveal" style="--d:1">Five stages, one direction</h2>
+    <svg viewBox="0 0 1664 300" width="1664" height="300" aria-hidden="true" style="margin-top:30px">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs>
+      <g class="reveal" style="--d:1">
+        <rect class="box" x="0" y="80" width="260" height="130"/><text class="tok" x="130" y="154" text-anchor="middle">Text</text>
+        <rect class="box" x="350" y="80" width="260" height="130"/><text class="tok" x="480" y="154" text-anchor="middle">Tokens</text>
+        <rect class="box" x="700" y="80" width="260" height="130"/><text class="tok" x="830" y="154" text-anchor="middle">Vectors</text>
+        <rect x="1050" y="80" width="260" height="130" fill="rgba(255,209,102,.16)" stroke="var(--accent)" stroke-width="3"/><text class="tok" x="1180" y="154" text-anchor="middle" style="fill:var(--accent)">Attention</text>
+        <rect class="box" x="1400" y="80" width="260" height="130"/><text class="tok" x="1530" y="154" text-anchor="middle">Next token</text>
+      </g>
+      <path class="draw" pathLength="1" style="--d:2" d="M262 145 H346" stroke="#fff" stroke-width="2.5" marker-end="url(#ah)"/>
+      <path class="draw" pathLength="1" style="--d:3" d="M612 145 H696" stroke="#fff" stroke-width="2.5" marker-end="url(#ah)"/>
+      <path class="draw" pathLength="1" style="--d:4" d="M962 145 H1046" stroke="#fff" stroke-width="2.5" marker-end="url(#ah)"/>
+      <path class="draw" pathLength="1" style="--d:5" d="M1312 145 H1396" stroke="#fff" stroke-width="2.5" marker-end="url(#ah)"/>
+      <text class="lbl" x="130" y="50" text-anchor="middle">01 INPUT</text><text class="lbl" x="480" y="50" text-anchor="middle">02 SPLIT</text>
+      <text class="lbl" x="830" y="50" text-anchor="middle">03 EMBED</text><text class="lbl" x="1180" y="50" text-anchor="middle" style="fill:var(--accent)">04 RELATE</text>
+      <text class="lbl" x="1530" y="50" text-anchor="middle">05 PREDICT</text>
+    </svg>
+    <div class="grid-3" style="margin-top:10px">
+      <p data-step="1"><b>Split.</b> Text becomes tokens: words and pieces of words.</p>
+      <p data-step="2"><b>Relate.</b> Each token scores every other token for relevance.</p>
+      <p data-step="3"><b>Predict.</b> Scores become probabilities for the next token.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Click three times. Each click explains one of the three stages that matter.</p></aside>
+</section>
+
+<section class="slide" aria-label="Attention" data-sec="Sheet 03 · Attention" data-time="1:30">
+  <div class="frame">
+    <div class="kicker reveal">Sheet 03</div>
+    <h2 class="reveal" style="--d:1">Attention decides what <span class="accent">“it”</span> refers to</h2>
+    <svg viewBox="0 0 1664 420" width="1664" height="420" aria-hidden="true">
+      <path class="draw" pathLength="1" style="--d:2" d="M1130 300 C 1130 60, 245 60, 245 300" stroke="var(--accent)" stroke-width="7" fill="none"/>
+      <path class="draw" pathLength="1" style="--d:3" d="M1130 300 C 1130 170, 790 170, 790 300" stroke="#fff" stroke-width="2" fill="none" opacity=".75"/>
+      <path class="draw" pathLength="1" style="--d:4" d="M1130 300 C 1130 220, 1460 220, 1460 300" stroke="#fff" stroke-width="2" fill="none" opacity=".75"/>
+      <g class="reveal" style="--d:1">
+        <text class="tok" x="80" y="350" text-anchor="middle">The</text><text class="tok" x="245" y="350" text-anchor="middle" style="fill:var(--accent);font-weight:600">cat</text>
+        <text class="tok" x="400" y="350" text-anchor="middle">sat</text><text class="tok" x="530" y="350" text-anchor="middle">on</text>
+        <text class="tok" x="650" y="350" text-anchor="middle">the</text><text class="tok" x="790" y="350" text-anchor="middle">mat</text>
+        <text class="tok" x="970" y="350" text-anchor="middle">because</text><text class="tok" x="1130" y="350" text-anchor="middle" style="fill:var(--accent);font-weight:600">it</text>
+        <text class="tok" x="1270" y="350" text-anchor="middle">was</text><text class="tok" x="1460" y="350" text-anchor="middle">tired</text>
+        <path class="dim" d="M20 384 H1640"/>
+      </g>
+      <text class="lbl" x="690" y="110" text-anchor="middle" style="fill:var(--accent)">WEIGHT 0.81</text>
+    </svg>
+    <div class="take reveal" style="--d:5">Each token looks at every other token and weights what matters. The thick line is the strongest link. (Weights are illustrative.)</div>
+  </div>
+  <aside class="notes"><p>Point at the thick arc. "Tired" only makes sense for a cat, so attention links "it" to "cat".</p></aside>
+</section>
+
+<section class="slide" aria-label="Probabilities" data-sec="Sheet 04 · Output" data-time="1:00">
+  <div class="frame">
+    <div class="kicker reveal">Sheet 04</div>
+    <h2 class="reveal" style="--d:1">The model ends with a ranked guess</h2>
+    <p class="reveal" style="--d:1">“The cat sat on the ___”</p>
+    <div class="bars reveal" style="--d:2;margin-top:20px">
+      <div class="bar"><span class="mono">mat</span><div class="t"><i style="--w:62%"></i></div><b data-count="0.62">0.62</b></div>
+      <div class="bar"><span class="mono">floor</span><div class="t"><i style="--w:21%"></i></div><b data-count="0.21">0.21</b></div>
+      <div class="bar"><span class="mono">sofa</span><div class="t"><i style="--w:9%"></i></div><b data-count="0.09">0.09</b></div>
+      <div class="bar"><span class="mono">roof</span><div class="t"><i style="--w:4%"></i></div><b data-count="0.04">0.04</b></div>
+    </div>
+    <div class="take reveal" style="--d:3">Softmax turns raw scores into probabilities that add up to 1. Illustrative values.</div>
+  </div>
+  <aside class="notes"><p>The model does not "know" the answer: it ranks candidates and samples one.</p></aside>
+</section>
+
+<section class="slide" aria-label="Limits" data-sec="Sheet 05 · Limits" data-time="1:15">
+  <div class="frame">
+    <div class="kicker reveal">Sheet 05</div>
+    <h2 class="reveal" style="--d:1">Plausible is not the same as true</h2>
+    <table class="t reveal" style="--d:2">
+      <thead><tr><th>Property</th><th>What it gives you</th><th>What it does not guarantee</th></tr></thead>
+      <tbody>
+        <tr><td>Attention</td><td>Context across the whole input</td><td>That the right link is chosen</td></tr>
+        <tr><td>Scale</td><td>Broad knowledge and fluency</td><td>Reliability on new problems</td></tr>
+        <tr><td>Sampling</td><td>Varied, natural answers</td><td>The same answer twice</td></tr>
+      </tbody>
+    </table>
+    <div class="take reveal" style="--d:3">Check outputs the way you would check a fast, confident colleague.</div>
+  </div>
+  <aside class="notes"><p>Bridge to verification techniques in the next talk.</p></aside>
+</section>
+
+<section class="slide" aria-label="Closing" data-time="0:30">
+  <div class="frame center">
+    <div class="kicker reveal">Sheet 06 · Summary</div>
+    <h1 class="reveal" style="--d:1">Split. Relate.<br><span class="accent">Predict. Repeat.</span></h1>
+    <p class="lead reveal" style="--d:2">Questions welcome.</p>
+  </div>
+  <aside class="notes"><p>Recap the loop in four words, then take questions.</p></aside>
+</section>
+
+</div></div>
+<div id="notes" hidden></div>
+<div id="progress"></div>
+<script>
+/* Deck engine: arrows/space/click/swipe/wheel; N notes, F fullscreen, Home/End; #slide-N deep links; [data-count] count-ups.
+   Exposed as window.deck for QA scripts: deck.go(index, 'end'). */
+class Deck{
+  constructor(){
+    this.stage=document.querySelector('.deck-stage');
+    this.slides=[...document.querySelectorAll('.slide')];
+    this.notes=document.getElementById('notes');this.bar=document.getElementById('progress');
+    this.cur=-1;this.step=0;
+    this.footers();this.scale();this.nav();
+    const m=/^#slide-(\d+)$/.exec(location.hash);this.go(m?+m[1]-1:0,0);
+  }
+  footers(){const n=this.slides.length,p=x=>String(x).padStart(2,'0');
+    this.slides.forEach((s,i)=>{if(s.dataset.sec===undefined)return;const f=document.createElement('div');f.className='ft';
+      f.innerHTML=`<span>${s.dataset.sec}</span><span>${p(i+1)} / ${p(n)}</span>`;s.appendChild(f);});}
+  scale(){const f=()=>{const k=Math.min(innerWidth/1920,innerHeight/1080);
+      this.stage.style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`;};
+    f();addEventListener('resize',f);}
+  max(s){return Math.max(0,...[...s.querySelectorAll('[data-step]')].map(e=>+e.dataset.step));}
+  apply(){this.slides[this.cur].querySelectorAll('[data-step]').forEach(e=>{const a=+e.dataset.step,b=e.dataset.until===undefined?Infinity:+e.dataset.until;
+      e.classList.toggle('on',this.step>=a&&this.step<b);});}
+  go(i,step=0){
+    i=Math.max(0,Math.min(i,this.slides.length-1));
+    if(i!==this.cur){
+      if(this.cur>=0)this.slides[this.cur].classList.remove('active','in');
+      this.cur=i;const s=this.slides[i];s.classList.add('active');
+      requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add('in')));
+      this.count(s);this.renderNotes();
+    }
+    this.step=step==='end'?this.max(this.slides[i]):step;this.apply();
+    this.bar.style.width=((i+1)/this.slides.length*100)+'%';
+    try{history.replaceState(null,'','#slide-'+(i+1));}catch(e){}
+  }
+  count(s){
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    s.querySelectorAll('[data-count]').forEach(el=>{
+      const raw=el.dataset.count,to=parseFloat(raw),dec=(raw.split('.')[1]||'').length,pre=el.dataset.prefix||'',suf=el.dataset.suffix||'',t0=performance.now();
+      const f=t=>{const k=Math.min(1,(t-t0)/1400),e=1-Math.pow(1-k,3);
+        el.textContent=pre+(to*e).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec})+suf;if(k<1)requestAnimationFrame(f);};
+      requestAnimationFrame(f);});
+  }
+  next(){const s=this.slides[this.cur];if(this.step<this.max(s)){this.step++;this.apply();}else if(this.cur<this.slides.length-1)this.go(this.cur+1,0);}
+  prev(){if(this.step>0){this.step--;this.apply();}else if(this.cur>0)this.go(this.cur-1,'end');}
+  renderNotes(){const s=this.slides[this.cur],a=s.querySelector('aside.notes'),t=s.dataset.time?' · '+s.dataset.time:'';
+    this.notes.innerHTML=`<div class="nh">${String(this.cur+1).padStart(2,'0')} · ${s.getAttribute('aria-label')||''}${t}</div>`+(a?a.innerHTML:'<p>No notes.</p>');}
+  nav(){
+    addEventListener('keydown',e=>{
+      if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();this.next();}
+      else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();this.prev();}
+      else if(e.key==='Home')this.go(0,0);
+      else if(e.key==='End')this.go(this.slides.length-1,'end');
+      else if(e.key==='n'||e.key==='N')this.notes.hidden=!this.notes.hidden;
+      else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}
+    });
+    document.querySelector('.deck-viewport').addEventListener('click',e=>{
+      if(e.target.closest('a,button,input,select,textarea,[data-interactive]'))return;
+      e.clientX<innerWidth*.25?this.prev():this.next();});
+    let x0=null;
+    addEventListener('touchstart',e=>{x0=e.touches[0].clientX;},{passive:true});
+    addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)dx<0?this.next():this.prev();x0=null;});
+    let lock=false;
+    addEventListener('wheel',e=>{if(e.target.closest('#notes')||lock||Math.abs(e.deltaY)<30)return;lock=true;setTimeout(()=>lock=false,700);e.deltaY>0?this.next():this.prev();},{passive:true});
+  }
+}
+window.deck=new Deck();
+</script>
+</body>
+</html>

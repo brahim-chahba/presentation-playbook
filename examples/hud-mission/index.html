@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debris Watch · Seed pitch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* DESIGN BRIEF
+   VOICE   deep-tech seed pitch to investors, speaker-led, 6 slides
+   IDEA    satellites need warnings in minutes, not days
+   PICTURE mission-control HUD: radar sweep, corner brackets, live readouts
+   COLOUR  space black, cyan light, magenta only for a collision risk
+   TYPE    Chakra Petch + JetBrains Mono
+   LAYOUT  statement left, instrument right; readouts in the corners */
+
+/* ===== 1. TOKENS ===== */
+:root{
+  color-scheme:dark;
+  --stage-bg:#020409; --bg:#05080F; --panel:rgba(0,229,255,.05);
+  --ink:#E6FBFF; --ink-2:#9CC6D2; --ink-3:#6E98A6; --line:rgba(0,229,255,.3);
+  --accent:#00E5FF; --accent-2:#FF3DCB; --ok:#7CFF6B; --bad:#FF4D4D;
+  --f-disp:'Chakra Petch',system-ui,sans-serif; --f-text:'Chakra Petch',system-ui,sans-serif; --f-mono:'JetBrains Mono',ui-monospace,monospace;
+  --radius:2px; --ease:cubic-bezier(.16,1,.3,1);
+}
+.slide{background-color:var(--bg);
+  background-image:radial-gradient(rgba(0,229,255,.09) 1.2px,transparent 1.2px),linear-gradient(180deg,rgba(0,229,255,.05),transparent 30%,transparent 70%,rgba(255,61,203,.04));
+  background-size:32px 32px,100% 100%}
+.slide::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(255,255,255,.018) 0 2px,transparent 2px 5px);pointer-events:none}
+
+/* ===== 2. FIXED 16:9 STAGE (never change) ===== */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--stage-bg)}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg)}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .5s var(--ease)}
+.slide.active{visibility:visible;opacity:1;pointer-events:auto;z-index:1}
+img,video,canvas,svg{max-width:100%;max-height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@page{size:1920px 1080px;margin:0}
+@media print{
+  html,body{width:1920px;height:auto;overflow:visible}
+  .deck-viewport{position:static;overflow:visible}
+  .deck-stage{position:static;width:1920px;height:auto;transform:none!important}
+  .slide{position:relative;visibility:visible!important;opacity:1!important;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .slide:last-child{break-after:auto}
+  .reveal,[data-step]{opacity:1!important;transform:none!important}
+  .draw{stroke-dashoffset:0!important}
+  .bar .t i{width:var(--w)!important}
+  #notes,#progress{display:none!important}
+}
+
+/* ===== 3. TYPE + LAYOUT PRIMITIVES (sizes are stage px: 1920 wide) ===== */
+body{font-family:var(--f-text);color:var(--ink);-webkit-font-smoothing:antialiased}
+.slide{font-size:28px;line-height:1.45} /* base: stray text never falls back to 16px */
+.frame{position:absolute;inset:104px 128px 128px;display:flex;flex-direction:column;gap:40px}
+.center{justify-content:center}
+h1{font:700 128px/.96 var(--f-disp);letter-spacing:-.035em}
+h2{font:700 68px/1.04 var(--f-disp);letter-spacing:-.02em;max-width:24ch}
+h3{font:600 34px/1.2 var(--f-disp);color:var(--ink)}
+.kicker{font:500 22px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.lead{font-size:36px;line-height:1.4;color:var(--ink-2);max-width:40ch}
+p,li{font-size:30px;line-height:1.45;color:var(--ink-2)}
+ul.clean{list-style:none;display:grid;gap:22px}
+ul.clean li{padding-left:34px;position:relative}
+ul.clean li::before{content:"";position:absolute;left:0;top:.55em;width:14px;height:14px;border-radius:3px;background:var(--accent)}
+b,strong{color:var(--ink);font-weight:600}
+.accent{color:var(--accent)} .accent-2{color:var(--accent-2)} .ok{color:var(--ok)} .bad{color:var(--bad)}
+.mono{font-family:var(--f-mono)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;flex:1}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
+.fill{flex:1}
+.fill>.card{justify-content:flex-end}
+.fill>.card p{min-height:2.9em}
+.fill>.card .n{font:700 120px/.9 var(--f-disp);letter-spacing:-.04em;margin-bottom:auto}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--radius);padding:36px 40px;display:flex;flex-direction:column;gap:14px}
+.card .n{font:600 22px var(--f-mono);color:var(--accent)}
+.big{font:700 300px/.82 var(--f-disp);letter-spacing:-.05em;color:var(--accent)}
+.take{margin-top:auto;border-left:5px solid var(--accent);padding:6px 0 6px 28px;font-size:32px;line-height:1.35;color:var(--ink);max-width:62ch}
+table.t{width:100%;border-collapse:collapse}
+table.t th{font:500 20px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:0 24px 18px 0;border-bottom:1.5px solid var(--line)}
+table.t td{font-size:31px;line-height:1.35;color:var(--ink-2);padding:22px 24px 22px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.t td:first-child{color:var(--ink);font-weight:600}
+.bars{display:grid;gap:26px}
+.bar{display:grid;grid-template-columns:260px 1fr 150px;align-items:center;gap:24px;font-size:28px;color:var(--ink-2)}
+.bar .t{height:44px;border-radius:calc(var(--radius) / 2);background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.bar .t i{display:block;height:100%;width:0;background:var(--accent);transition:width 1.2s var(--ease) .4s}
+.slide.in .bar .t i{width:var(--w)}
+.bar b{font:700 36px var(--f-disp);color:var(--ink);text-align:right}
+.ft{position:absolute;left:128px;right:128px;bottom:48px;display:flex;justify-content:space-between;font:500 20px var(--f-mono);letter-spacing:.06em;color:var(--ink-3);z-index:3}
+
+/* ===== 4. MOTION ===== */
+/* entrance: every .reveal fades up when its slide opens; stagger with style="--d:N" */
+.reveal{opacity:0;transform:translateY(28px)}
+.slide.in .reveal{opacity:1;transform:none;transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:calc(var(--d,0) * 120ms + 80ms)}
+/* click steps: data-step="1" appears on the 1st click, data-until="3" hides it again on the 3rd */
+[data-step]{opacity:0;transform:translateY(16px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+[data-step].on{opacity:1;transform:none}
+/* count-up: <b data-count="38" data-suffix="%">38%</b> (write the final value in the HTML so print/PDF shows it) */
+/* bars: <div class="bar"><span>Label</span><div class="t"><i style="--w:72%"></i></div><b>72%</b></div> */
+/* SVG line drawing: <path class="draw" pathLength="1" ...> */
+.draw{stroke-dasharray:1;stroke-dashoffset:1}
+.slide.in .draw{stroke-dashoffset:0;transition:stroke-dashoffset 1.4s var(--ease) calc(var(--d,0) * 120ms + 200ms)}
+
+/* ===== EXAMPLE-SPECIFIC ===== */
+h1,h2{text-transform:uppercase;letter-spacing:.02em}
+h1{font-weight:700}
+.kicker{color:var(--accent)}
+.ro{font:500 20px var(--f-mono);color:var(--ink-3);letter-spacing:.12em}
+.ro b{color:var(--accent);font-weight:600}
+.hud{position:relative;border:1px solid var(--line);background:var(--panel);padding:34px 38px;display:flex;flex-direction:column;gap:14px}
+.hud::before,.hud::after{content:"";position:absolute;width:30px;height:30px;border:2px solid var(--accent)}
+.hud::before{left:-2px;top:-2px;border-right:0;border-bottom:0}
+.hud::after{right:-2px;bottom:-2px;border-left:0;border-top:0}
+.hud h3{text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+.glow{text-shadow:0 0 30px rgba(0,229,255,.55)}
+.sweep{transform-origin:300px 300px;animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.bar .t{border-radius:0;background:rgba(0,229,255,.06)}
+.bar .t i{background:linear-gradient(90deg,rgba(0,229,255,.35),var(--accent))}
+table.t td:first-child{color:var(--accent)}
+
+/* ===== 5. PRESENTER CHROME (outside the stage) ===== */
+.slide aside.notes{display:none}
+#notes{position:fixed;right:16px;bottom:16px;width:min(560px,92vw);max-height:46vh;overflow:auto;background:rgba(10,14,22,.95);color:#e9eef6;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:16px 20px;font:15px/1.55 system-ui,sans-serif;z-index:100}
+#notes .nh{font-weight:700;opacity:.7;margin-bottom:8px}
+#notes p{font-size:15px;color:inherit;margin:0 0 8px}
+#progress{position:fixed;left:0;bottom:0;height:3px;width:0;background:var(--accent);z-index:99;transition:width .4s var(--ease)}
+</style>
+</head>
+<body>
+<div class="deck-viewport"><div class="deck-stage">
+<section class="slide" aria-label="Title" data-time="0:40">
+  <div class="frame">
+    <div class="ro reveal">SYS <b>ONLINE</b> · ORBIT <b>LEO</b> · T+00:00:42</div>
+    <div class="grid-2">
+      <div style="display:flex;flex-direction:column;gap:34px">
+        <h1 class="reveal glow" style="--d:1;font-size:150px">Debris<br><span class="accent">Watch</span></h1>
+        <p class="lead reveal" style="--d:2">Live collision warnings for every satellite in low Earth orbit.</p>
+        <div class="ro reveal" style="--d:3">SEED ROUND · 2027 · FICTIONAL COMPANY</div>
+      </div>
+      <svg viewBox="0 0 600 600" width="640" height="640" aria-hidden="true" class="reveal" style="--d:2;justify-self:center">
+        <defs><linearGradient id="sw" x1="0" x2="1"><stop offset="0" stop-color="#00E5FF" stop-opacity="0"/><stop offset="1" stop-color="#00E5FF" stop-opacity=".45"/></linearGradient></defs>
+        <g fill="none" stroke="rgba(0,229,255,.35)" stroke-width="1.5"><circle cx="300" cy="300" r="280"/><circle cx="300" cy="300" r="200"/><circle cx="300" cy="300" r="120"/><circle cx="300" cy="300" r="40"/><path d="M300 10V590M10 300H590"/></g>
+        <path class="sweep" d="M300 300 L580 300 A280 280 0 0 0 498 102 Z" fill="url(#sw)"/>
+        <g fill="#E6FBFF"><circle cx="410" cy="190" r="5"/><circle cx="180" cy="230" r="4"/><circle cx="240" cy="420" r="5"/><circle cx="460" cy="380" r="4"/><circle cx="350" cy="120" r="3"/><circle cx="130" cy="360" r="3"/></g>
+        <circle class="pulse" cx="390" cy="410" r="12" fill="none" stroke="#FF3DCB" stroke-width="3"/><circle cx="390" cy="410" r="5" fill="#FF3DCB"/>
+        <text x="408" y="448" fill="#FF3DCB" font-family="JetBrains Mono" font-size="18">CONJ 94s</text>
+      </svg>
+    </div>
+  </div>
+  <aside class="notes"><p>The magenta dot is the whole company: a collision we saw coming 94 seconds faster.</p></aside>
+</section>
+
+<section class="slide" aria-label="Problem" data-sec="01 · Problem" data-time="1:00">
+  <div class="frame">
+    <div class="kicker reveal">01 · The problem</div>
+    <div class="grid-2">
+      <div class="reveal glow" style="--d:1;font:700 260px/.85 var(--f-disp);color:var(--accent)">3<small style="font-size:120px"> days</small></div>
+      <div>
+        <h2 class="reveal" style="--d:2;font-size:58px">to confirm a close approach with today’s public catalogues.</h2>
+        <p class="reveal" style="--d:3;margin-top:24px">Operators decide to move a satellite on stale data, or do not move at all.</p>
+      </div>
+    </div>
+    <div class="take reveal" style="--d:4;border-color:var(--accent-2)">Illustrative figure for a fictional pitch.</div>
+  </div>
+  <aside class="notes"><p>Make the delay feel physical: three days is 45 orbits.</p></aside>
+</section>
+
+<section class="slide" aria-label="How it works" data-sec="02 · System" data-time="1:15">
+  <div class="frame center">
+    <div class="kicker reveal">02 · The system</div>
+    <h2 class="reveal" style="--d:1">Sense. Predict. Alert.</h2>
+    <div class="grid-3" style="margin-top:20px">
+      <div class="hud reveal" style="--d:2"><div class="ro">MODULE <b>A</b></div><h3>Sense</h3><p>Ground radar partners stream raw tracks every 20 seconds.</p></div>
+      <div class="hud reveal" style="--d:3"><div class="ro">MODULE <b>B</b></div><h3>Predict</h3><p>Orbit models refresh the risk of every pair, continuously.</p></div>
+      <div class="hud reveal" style="--d:4"><div class="ro">MODULE <b>C</b></div><h3>Alert</h3><p>Operators get a manoeuvre window by API, with confidence.</p></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Each module is replaceable; the value is the loop.</p></aside>
+</section>
+
+<section class="slide" aria-label="Traction" data-sec="03 · Traction" data-time="1:00">
+  <div class="frame center">
+    <div class="kicker reveal">03 · Traction</div>
+    <h2 class="reveal" style="--d:1">Operators onboarded, per quarter</h2>
+    <div class="bars reveal" style="--d:2;margin-top:20px">
+      <div class="bar"><span class="mono">Q1</span><div class="t"><i style="--w:13%"></i></div><b data-count="4">4</b></div>
+      <div class="bar"><span class="mono">Q2</span><div class="t"><i style="--w:29%"></i></div><b data-count="9">9</b></div>
+      <div class="bar"><span class="mono">Q3</span><div class="t"><i style="--w:55%"></i></div><b data-count="17">17</b></div>
+      <div class="bar"><span class="mono">Q4</span><div class="t"><i style="--w:100%"></i></div><b data-count="31">31</b></div>
+    </div>
+    <p class="ro reveal" style="--d:3">ILLUSTRATIVE DATA · FICTIONAL COMPANY</p>
+  </div>
+  <aside class="notes"><p>Growth comes from operators referring each other.</p></aside>
+</section>
+
+<section class="slide" aria-label="Comparison" data-sec="04 · Edge" data-time="1:00">
+  <div class="frame">
+    <div class="kicker reveal">04 · Why we win</div>
+    <h2 class="reveal" style="--d:1">Minutes, not days</h2>
+    <table class="t reveal" style="--d:2">
+      <thead><tr><th>Metric</th><th>Legacy catalogue</th><th>Debris Watch</th></tr></thead>
+      <tbody>
+        <tr><td>Track refresh</td><td>Daily batch</td><td>Every 20 seconds</td></tr>
+        <tr><td>Alert lead time</td><td>Hours</td><td>Minutes, with confidence</td></tr>
+        <tr><td>Integration</td><td>Email and files</td><td>API and webhooks</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="notes"><p>Do not attack competitors; show the gap.</p></aside>
+</section>
+
+<section class="slide" aria-label="Ask" data-sec="05 · Ask" data-time="0:45">
+  <div class="frame center">
+    <div class="kicker reveal">05 · The ask</div>
+    <h1 class="reveal glow" style="--d:1;font-size:140px">Raising <span class="accent">$4M</span> seed</h1>
+    <p class="lead reveal" style="--d:2">To cover every active satellite below 2,000 km by 2029.</p>
+    <div class="ro reveal" style="--d:3">CONTACT · TEAM@DEBRISWATCH.EXAMPLE</div>
+  </div>
+  <aside class="notes"><p>State the number once, then stop talking.</p></aside>
+</section>
+
+</div></div>
+<div id="notes" hidden></div>
+<div id="progress"></div>
+<script>
+/* Deck engine: arrows/space/click/swipe/wheel; N notes, F fullscreen, Home/End; #slide-N deep links; [data-count] count-ups.
+   Exposed as window.deck for QA scripts: deck.go(index, 'end'). */
+class Deck{
+  constructor(){
+    this.stage=document.querySelector('.deck-stage');
+    this.slides=[...document.querySelectorAll('.slide')];
+    this.notes=document.getElementById('notes');this.bar=document.getElementById('progress');
+    this.cur=-1;this.step=0;
+    this.footers();this.scale();this.nav();
+    const m=/^#slide-(\d+)$/.exec(location.hash);this.go(m?+m[1]-1:0,0);
+  }
+  footers(){const n=this.slides.length,p=x=>String(x).padStart(2,'0');
+    this.slides.forEach((s,i)=>{if(s.dataset.sec===undefined)return;const f=document.createElement('div');f.className='ft';
+      f.innerHTML=`<span>${s.dataset.sec}</span><span>${p(i+1)} / ${p(n)}</span>`;s.appendChild(f);});}
+  scale(){const f=()=>{const k=Math.min(innerWidth/1920,innerHeight/1080);
+      this.stage.style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`;};
+    f();addEventListener('resize',f);}
+  max(s){return Math.max(0,...[...s.querySelectorAll('[data-step]')].map(e=>+e.dataset.step));}
+  apply(){this.slides[this.cur].querySelectorAll('[data-step]').forEach(e=>{const a=+e.dataset.step,b=e.dataset.until===undefined?Infinity:+e.dataset.until;
+      e.classList.toggle('on',this.step>=a&&this.step<b);});}
+  go(i,step=0){
+    i=Math.max(0,Math.min(i,this.slides.length-1));
+    if(i!==this.cur){
+      if(this.cur>=0)this.slides[this.cur].classList.remove('active','in');
+      this.cur=i;const s=this.slides[i];s.classList.add('active');
+      requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add('in')));
+      this.count(s);this.renderNotes();
+    }
+    this.step=step==='end'?this.max(this.slides[i]):step;this.apply();
+    this.bar.style.width=((i+1)/this.slides.length*100)+'%';
+    try{history.replaceState(null,'','#slide-'+(i+1));}catch(e){}
+  }
+  count(s){
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    s.querySelectorAll('[data-count]').forEach(el=>{
+      const raw=el.dataset.count,to=parseFloat(raw),dec=(raw.split('.')[1]||'').length,pre=el.dataset.prefix||'',suf=el.dataset.suffix||'',t0=performance.now();
+      const f=t=>{const k=Math.min(1,(t-t0)/1400),e=1-Math.pow(1-k,3);
+        el.textContent=pre+(to*e).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec})+suf;if(k<1)requestAnimationFrame(f);};
+      requestAnimationFrame(f);});
+  }
+  next(){const s=this.slides[this.cur];if(this.step<this.max(s)){this.step++;this.apply();}else if(this.cur<this.slides.length-1)this.go(this.cur+1,0);}
+  prev(){if(this.step>0){this.step--;this.apply();}else if(this.cur>0)this.go(this.cur-1,'end');}
+  renderNotes(){const s=this.slides[this.cur],a=s.querySelector('aside.notes'),t=s.dataset.time?' · '+s.dataset.time:'';
+    this.notes.innerHTML=`<div class="nh">${String(this.cur+1).padStart(2,'0')} · ${s.getAttribute('aria-label')||''}${t}</div>`+(a?a.innerHTML:'<p>No notes.</p>');}
+  nav(){
+    addEventListener('keydown',e=>{
+      if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();this.next();}
+      else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();this.prev();}
+      else if(e.key==='Home')this.go(0,0);
+      else if(e.key==='End')this.go(this.slides.length-1,'end');
+      else if(e.key==='n'||e.key==='N')this.notes.hidden=!this.notes.hidden;
+      else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}
+    });
+    document.querySelector('.deck-viewport').addEventListener('click',e=>{
+      if(e.target.closest('a,button,input,select,textarea,[data-interactive]'))return;
+      e.clientX<innerWidth*.25?this.prev():this.next();});
+    let x0=null;
+    addEventListener('touchstart',e=>{x0=e.touches[0].clientX;},{passive:true});
+    addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)dx<0?this.next():this.prev();x0=null;});
+    let lock=false;
+    addEventListener('wheel',e=>{if(e.target.closest('#notes')||lock||Math.abs(e.deltaY)<30)return;lock=true;setTimeout(()=>lock=false,700);e.deltaY>0?this.next():this.prev();},{passive:true});
+  }
+}
+window.deck=new Deck();
+</script>
+</body>
+</html>

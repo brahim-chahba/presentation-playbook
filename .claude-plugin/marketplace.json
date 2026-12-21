@@ -1,0 +1,21 @@
+{
+  "name": "presentation-playbook",
+  "owner": {
+    "name": "brahim-chahba",
+    "url": "https://github.com/brahim-chahba"
+  },
+  "metadata": {
+    "description": "Designer-grade presentations and pitch decks for Claude Code and other coding agents.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "presentation-playbook",
+      "source": "./",
+      "description": "Build presentations and pitch decks as HTML slides with 17 style recipes, speaker notes, visual QA, and PDF/PPTX export.",
+      "version": "1.0.0",
+      "category": "design",
+      "keywords": ["presentation", "slides", "pitch-deck", "keynote", "pptx"]
+    }
+  ]
+}

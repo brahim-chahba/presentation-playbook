@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Laurel Awards · Gala evening</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* DESIGN BRIEF
+   VOICE   ceremony screens for a black-tie awards evening, read from across a hall
+   IDEA    quiet excellence, honoured with restraint
+   PICTURE double gold hairline frame, laurel ornament, roman numerals
+   COLOUR  near-black with warm gold, ivory ink, one oxblood note
+   TYPE    Cormorant Garamond display + Montserrat light caps
+   LAYOUT  centred and symmetrical, generous margins */
+
+/* ===== 1. TOKENS ===== */
+:root{
+  color-scheme:dark;
+  --stage-bg:#070605; --bg:#0E0B08; --panel:rgba(201,164,92,.06);
+  --ink:#F3EBDD; --ink-2:#CDBFA6; --ink-3:#A89A82; --line:rgba(201,164,92,.5);
+  --accent:#C9A45C; --accent-2:#7A1F2B; --ok:#9DB87A; --bad:#B4453A;
+  --f-disp:'Cormorant Garamond',Georgia,serif; --f-text:'Montserrat',system-ui,sans-serif; --f-mono:'Montserrat',system-ui,sans-serif;
+  --radius:0px; --ease:cubic-bezier(.25,.8,.25,1);
+}
+.slide{background:radial-gradient(1200px 800px at 50% 40%,#1a140d 0%,#0E0B08 60%,#080604 100%)}
+.slide::after{content:"";position:absolute;inset:44px;border:1px solid rgba(201,164,92,.55);outline:1px solid rgba(201,164,92,.28);outline-offset:-14px;pointer-events:none}
+
+/* ===== 2. FIXED 16:9 STAGE (never change) ===== */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--stage-bg)}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg)}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .5s var(--ease)}
+.slide.active{visibility:visible;opacity:1;pointer-events:auto;z-index:1}
+img,video,canvas,svg{max-width:100%;max-height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@page{size:1920px 1080px;margin:0}
+@media print{
+  html,body{width:1920px;height:auto;overflow:visible}
+  .deck-viewport{position:static;overflow:visible}
+  .deck-stage{position:static;width:1920px;height:auto;transform:none!important}
+  .slide{position:relative;visibility:visible!important;opacity:1!important;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .slide:last-child{break-after:auto}
+  .reveal,[data-step]{opacity:1!important;transform:none!important}
+  .draw{stroke-dashoffset:0!important}
+  .bar .t i{width:var(--w)!important}
+  #notes,#progress{display:none!important}
+}
+
+/* ===== 3. TYPE + LAYOUT PRIMITIVES (sizes are stage px: 1920 wide) ===== */
+body{font-family:var(--f-text);color:var(--ink);-webkit-font-smoothing:antialiased}
+.slide{font-size:28px;line-height:1.45} /* base: stray text never falls back to 16px */
+.frame{position:absolute;inset:104px 128px 128px;display:flex;flex-direction:column;gap:40px}
+.center{justify-content:center}
+h1{font:700 128px/.96 var(--f-disp);letter-spacing:-.035em}
+h2{font:700 68px/1.04 var(--f-disp);letter-spacing:-.02em;max-width:24ch}
+h3{font:600 34px/1.2 var(--f-disp);color:var(--ink)}
+.kicker{font:500 22px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.lead{font-size:36px;line-height:1.4;color:var(--ink-2);max-width:40ch}
+p,li{font-size:30px;line-height:1.45;color:var(--ink-2)}
+ul.clean{list-style:none;display:grid;gap:22px}
+ul.clean li{padding-left:34px;position:relative}
+ul.clean li::before{content:"";position:absolute;left:0;top:.55em;width:14px;height:14px;border-radius:3px;background:var(--accent)}
+b,strong{color:var(--ink);font-weight:600}
+.accent{color:var(--accent)} .accent-2{color:var(--accent-2)} .ok{color:var(--ok)} .bad{color:var(--bad)}
+.mono{font-family:var(--f-mono)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;flex:1}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
+.fill{flex:1}
+.fill>.card{justify-content:flex-end}
+.fill>.card p{min-height:2.9em}
+.fill>.card .n{font:700 120px/.9 var(--f-disp);letter-spacing:-.04em;margin-bottom:auto}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--radius);padding:36px 40px;display:flex;flex-direction:column;gap:14px}
+.card .n{font:600 22px var(--f-mono);color:var(--accent)}
+.big{font:700 300px/.82 var(--f-disp);letter-spacing:-.05em;color:var(--accent)}
+.take{margin-top:auto;border-left:5px solid var(--accent);padding:6px 0 6px 28px;font-size:32px;line-height:1.35;color:var(--ink);max-width:62ch}
+table.t{width:100%;border-collapse:collapse}
+table.t th{font:500 20px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:0 24px 18px 0;border-bottom:1.5px solid var(--line)}
+table.t td{font-size:31px;line-height:1.35;color:var(--ink-2);padding:22px 24px 22px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.t td:first-child{color:var(--ink);font-weight:600}
+.bars{display:grid;gap:26px}
+.bar{display:grid;grid-template-columns:260px 1fr 150px;align-items:center;gap:24px;font-size:28px;color:var(--ink-2)}
+.bar .t{height:44px;border-radius:calc(var(--radius) / 2);background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.bar .t i{display:block;height:100%;width:0;background:var(--accent);transition:width 1.2s var(--ease) .4s}
+.slide.in .bar .t i{width:var(--w)}
+.bar b{font:700 36px var(--f-disp);color:var(--ink);text-align:right}
+.ft{position:absolute;left:128px;right:128px;bottom:48px;display:flex;justify-content:space-between;font:500 20px var(--f-mono);letter-spacing:.06em;color:var(--ink-3);z-index:3}
+
+/* ===== 4. MOTION ===== */
+/* entrance: every .reveal fades up when its slide opens; stagger with style="--d:N" */
+.reveal{opacity:0;transform:translateY(28px)}
+.slide.in .reveal{opacity:1;transform:none;transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:calc(var(--d,0) * 120ms + 80ms)}
+/* click steps: data-step="1" appears on the 1st click, data-until="3" hides it again on the 3rd */
+[data-step]{opacity:0;transform:translateY(16px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+[data-step].on{opacity:1;transform:none}
+/* count-up: <b data-count="38" data-suffix="%">38%</b> (write the final value in the HTML so print/PDF shows it) */
+/* bars: <div class="bar"><span>Label</span><div class="t"><i style="--w:72%"></i></div><b>72%</b></div> */
+/* SVG line drawing: <path class="draw" pathLength="1" ...> */
+.draw{stroke-dasharray:1;stroke-dashoffset:1}
+.slide.in .draw{stroke-dashoffset:0;transition:stroke-dashoffset 1.4s var(--ease) calc(var(--d,0) * 120ms + 200ms)}
+
+/* ===== EXAMPLE-SPECIFIC ===== */
+.frame{inset:120px 170px 140px}
+.frame.center{align-items:center;text-align:center}
+h1,h2{font-weight:600;letter-spacing:0}
+.gold{background:linear-gradient(180deg,#F1DDA0 0%,#C9A45C 48%,#8C6A2C 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.kicker{font:400 22px var(--f-text);letter-spacing:.42em;color:var(--accent)}
+.it{font:italic 500 46px/1.3 var(--f-disp);color:var(--ink-2)}
+.rule{width:420px;height:1px;margin:0 auto}
+.prog{width:1200px;margin:30px auto 0;display:grid;gap:26px}
+.prog div{display:grid;grid-template-columns:90px 1fr auto;align-items:baseline;gap:24px;font:500 40px var(--f-disp);color:var(--ink)}
+.prog i{font:600 34px var(--f-disp);color:var(--accent);font-style:normal}
+.prog span{border-bottom:1px dotted rgba(201,164,92,.45);padding-bottom:6px}
+.prog em{font:300 26px var(--f-text);letter-spacing:.2em;color:var(--ink-2);font-style:normal}
+.card{border:1px solid var(--line);background:rgba(201,164,92,.04);border-radius:0;align-items:center;text-align:center;padding:48px 36px}
+.card .n{font:600 40px var(--f-disp);color:var(--accent);letter-spacing:.1em}
+.card h3{font:600 52px var(--f-disp);color:var(--ink)}
+.ft{color:var(--accent);opacity:.8;left:170px;right:170px;bottom:70px}
+
+/* ===== 5. PRESENTER CHROME (outside the stage) ===== */
+.slide aside.notes{display:none}
+#notes{position:fixed;right:16px;bottom:16px;width:min(560px,92vw);max-height:46vh;overflow:auto;background:rgba(10,14,22,.95);color:#e9eef6;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:16px 20px;font:15px/1.55 system-ui,sans-serif;z-index:100}
+#notes .nh{font-weight:700;opacity:.7;margin-bottom:8px}
+#notes p{font-size:15px;color:inherit;margin:0 0 8px}
+#progress{position:fixed;left:0;bottom:0;height:3px;width:0;background:var(--accent);z-index:99;transition:width .4s var(--ease)}
+</style>
+</head>
+<body>
+<div class="deck-viewport"><div class="deck-stage">
+<section class="slide" aria-label="Title" data-time="0:30">
+  <div class="frame center">
+    <div class="kicker reveal">The twelfth annual</div>
+    <svg class="reveal" style="--d:1" width="120" height="60" viewBox="0 0 120 60" aria-hidden="true"><g fill="none" stroke="#C9A45C" stroke-width="1.6"><path d="M60 54 C 40 46, 24 30, 20 8 M60 54 C 80 46, 96 30, 100 8"/><path d="M30 34 q-12 -2 -16 -12 q12 0 16 12z M26 24 q-12 -4 -14 -14 q12 2 14 14z M90 34 q12 -2 16 -12 q-12 0 -16 12z M94 24 q12 -4 14 -14 q-12 2 -14 14z"/></g></svg>
+    <h1 class="gold reveal" style="--d:2;font-size:170px;line-height:1">The Laurel Awards</h1>
+    <p class="it reveal" style="--d:3">An evening in honour of quiet excellence</p>
+    <svg class="rule" viewBox="0 0 420 2" aria-hidden="true"><path class="draw" pathLength="1" style="--d:4" d="M0 1H420" stroke="#C9A45C" stroke-width="2"/></svg>
+    <div class="kicker reveal" style="--d:5;letter-spacing:.3em;font-size:22px;color:var(--ink-2)">Saturday 12 June 2027 · The Grand Hall</div>
+  </div>
+  <aside class="notes"><p>Shown while guests take their seats.</p></aside>
+</section>
+
+<section class="slide" aria-label="Programme" data-sec="Programme" data-time="0:40">
+  <div class="frame center">
+    <div class="kicker reveal">The programme</div>
+    <div class="prog">
+      <div class="reveal" style="--d:1"><i>I</i><span>Arrival and reception</span><em>19:00</em></div>
+      <div class="reveal" style="--d:2"><i>II</i><span>Opening address</span><em>19:45</em></div>
+      <div class="reveal" style="--d:3"><i>III</i><span>Dinner is served</span><em>20:00</em></div>
+      <div class="reveal" style="--d:4"><i>IV</i><span>Presentation of the laurels</span><em>21:15</em></div>
+      <div class="reveal" style="--d:5"><i>V</i><span>Closing toast</span><em>22:30</em></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Leave on screen during dinner.</p></aside>
+</section>
+
+<section class="slide" aria-label="Words" data-time="0:30">
+  <div class="frame center">
+    <p class="reveal" style="font:italic 500 88px/1.2 var(--f-disp);color:var(--ink);max-width:24ch">“We honour the work done well, long before anyone was watching.”</p>
+    <div class="kicker reveal" style="--d:2;color:var(--ink-2)">The Laurel Committee</div>
+  </div>
+  <aside class="notes"><p>Read by the host before the first award.</p></aside>
+</section>
+
+<section class="slide" aria-label="Categories" data-sec="The laurels" data-time="0:45">
+  <div class="frame center">
+    <div class="kicker reveal">Three laurels</div>
+    <div class="grid-3" style="width:100%;margin-top:30px">
+      <div class="card reveal" style="--d:1"><span class="n">I</span><h3>Craft</h3><p>For work of rare care and precision.</p></div>
+      <div class="card reveal" style="--d:2"><span class="n">II</span><h3>Service</h3><p>For a life given to others, without applause.</p></div>
+      <div class="card reveal" style="--d:3"><span class="n">III</span><h3>Vision</h3><p>For seeing what the rest of us had not yet seen.</p></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Introduce each laurel before its presenter walks up.</p></aside>
+</section>
+
+<section class="slide" aria-label="Legacy" data-sec="Since 2016" data-time="0:30">
+  <div class="frame center">
+    <div class="kicker reveal">Since the first evening</div>
+    <div class="gold reveal" style="--d:1;font:600 300px/1 var(--f-disp)" data-count="148">148</div>
+    <p class="it reveal" style="--d:2">laureates across twelve years</p>
+  </div>
+  <aside class="notes"><p>Fictional figures for a demonstration deck.</p></aside>
+</section>
+
+<section class="slide" aria-label="Closing" data-time="0:20">
+  <div class="frame center">
+    <h1 class="gold reveal" style="font-size:180px">Thank you</h1>
+    <p class="it reveal" style="--d:1">Please join us in the Long Gallery for the closing toast.</p>
+  </div>
+  <aside class="notes"><p>Shown until the hall empties.</p></aside>
+</section>
+
+</div></div>
+<div id="notes" hidden></div>
+<div id="progress"></div>
+<script>
+/* Deck engine: arrows/space/click/swipe/wheel; N notes, F fullscreen, Home/End; #slide-N deep links; [data-count] count-ups.
+   Exposed as window.deck for QA scripts: deck.go(index, 'end'). */
+class Deck{
+  constructor(){
+    this.stage=document.querySelector('.deck-stage');
+    this.slides=[...document.querySelectorAll('.slide')];
+    this.notes=document.getElementById('notes');this.bar=document.getElementById('progress');
+    this.cur=-1;this.step=0;
+    this.footers();this.scale();this.nav();
+    const m=/^#slide-(\d+)$/.exec(location.hash);this.go(m?+m[1]-1:0,0);
+  }
+  footers(){const n=this.slides.length,p=x=>String(x).padStart(2,'0');
+    this.slides.forEach((s,i)=>{if(s.dataset.sec===undefined)return;const f=document.createElement('div');f.className='ft';
+      f.innerHTML=`<span>${s.dataset.sec}</span><span>${p(i+1)} / ${p(n)}</span>`;s.appendChild(f);});}
+  scale(){const f=()=>{const k=Math.min(innerWidth/1920,innerHeight/1080);
+      this.stage.style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`;};
+    f();addEventListener('resize',f);}
+  max(s){return Math.max(0,...[...s.querySelectorAll('[data-step]')].map(e=>+e.dataset.step));}
+  apply(){this.slides[this.cur].querySelectorAll('[data-step]').forEach(e=>{const a=+e.dataset.step,b=e.dataset.until===undefined?Infinity:+e.dataset.until;
+      e.classList.toggle('on',this.step>=a&&this.step<b);});}
+  go(i,step=0){
+    i=Math.max(0,Math.min(i,this.slides.length-1));
+    if(i!==this.cur){
+      if(this.cur>=0)this.slides[this.cur].classList.remove('active','in');
+      this.cur=i;const s=this.slides[i];s.classList.add('active');
+      requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add('in')));
+      this.count(s);this.renderNotes();
+    }
+    this.step=step==='end'?this.max(this.slides[i]):step;this.apply();
+    this.bar.style.width=((i+1)/this.slides.length*100)+'%';
+    try{history.replaceState(null,'','#slide-'+(i+1));}catch(e){}
+  }
+  count(s){
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    s.querySelectorAll('[data-count]').forEach(el=>{
+      const raw=el.dataset.count,to=parseFloat(raw),dec=(raw.split('.')[1]||'').length,pre=el.dataset.prefix||'',suf=el.dataset.suffix||'',t0=performance.now();
+      const f=t=>{const k=Math.min(1,(t-t0)/1400),e=1-Math.pow(1-k,3);
+        el.textContent=pre+(to*e).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec})+suf;if(k<1)requestAnimationFrame(f);};
+      requestAnimationFrame(f);});
+  }
+  next(){const s=this.slides[this.cur];if(this.step<this.max(s)){this.step++;this.apply();}else if(this.cur<this.slides.length-1)this.go(this.cur+1,0);}
+  prev(){if(this.step>0){this.step--;this.apply();}else if(this.cur>0)this.go(this.cur-1,'end');}
+  renderNotes(){const s=this.slides[this.cur],a=s.querySelector('aside.notes'),t=s.dataset.time?' · '+s.dataset.time:'';
+    this.notes.innerHTML=`<div class="nh">${String(this.cur+1).padStart(2,'0')} · ${s.getAttribute('aria-label')||''}${t}</div>`+(a?a.innerHTML:'<p>No notes.</p>');}
+  nav(){
+    addEventListener('keydown',e=>{
+      if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();this.next();}
+      else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();this.prev();}
+      else if(e.key==='Home')this.go(0,0);
+      else if(e.key==='End')this.go(this.slides.length-1,'end');
+      else if(e.key==='n'||e.key==='N')this.notes.hidden=!this.notes.hidden;
+      else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}
+    });
+    document.querySelector('.deck-viewport').addEventListener('click',e=>{
+      if(e.target.closest('a,button,input,select,textarea,[data-interactive]'))return;
+      e.clientX<innerWidth*.25?this.prev():this.next();});
+    let x0=null;
+    addEventListener('touchstart',e=>{x0=e.touches[0].clientX;},{passive:true});
+    addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)dx<0?this.next():this.prev();x0=null;});
+    let lock=false;
+    addEventListener('wheel',e=>{if(e.target.closest('#notes')||lock||Math.abs(e.deltaY)<30)return;lock=true;setTimeout(()=>lock=false,700);e.deltaY>0?this.next():this.prev();},{passive:true});
+  }
+}
+window.deck=new Deck();
+</script>
+</body>
+</html>

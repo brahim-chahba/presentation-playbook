@@ -1,0 +1,37 @@
+name: QA
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  decks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: skills/presentation-playbook/scripts/package-lock.json
+      - name: Install script dependencies
+        working-directory: skills/presentation-playbook/scripts
+        run: npm ci
+      - name: QA starter deck and examples
+        run: |
+          set -e
+          node skills/presentation-playbook/scripts/qa.mjs skills/presentation-playbook/assets/starter-deck.html qa-shots/starter
+          for d in examples/*/; do
+            s=$(basename "$d")
+            node skills/presentation-playbook/scripts/qa.mjs "$d/index.html" "qa-shots/$s"
+          done
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-shots
+          path: qa-shots/

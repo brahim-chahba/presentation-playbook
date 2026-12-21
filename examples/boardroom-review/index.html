@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q3 business review · Steering committee</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* DESIGN BRIEF
+   VOICE   quarterly steering committee, reading-first, decision at the end
+   IDEA    on-time delivery is up; the north depot needs a decision now
+   PICTURE action titles, KPI tiles, one chart per point, a sources line
+   COLOUR  white, deep navy ink, teal for the one number to look at
+   TYPE    IBM Plex Sans + IBM Plex Mono
+   LAYOUT  title as a full sentence, evidence below, agenda tracker top-right */
+
+/* ===== 1. TOKENS ===== */
+:root{
+  color-scheme:dark;
+  color-scheme:light;
+  --stage-bg:#DCE1E8; --bg:#FFFFFF; --panel:#F3F5F8;
+  --ink:#0B2545; --ink-2:#3E4C63; --ink-3:#5F6E85; --line:#D5DBE5;
+  --accent:#0E8F86; --accent-2:#0B2545; --ok:#2E7D32; --bad:#C62828;
+  --f-disp:'IBM Plex Sans',system-ui,sans-serif; --f-text:'IBM Plex Sans',system-ui,sans-serif; --f-mono:'IBM Plex Mono',ui-monospace,monospace;
+  --radius:6px; --ease:cubic-bezier(.2,.8,.2,1);
+}
+.slide{background:var(--bg)}
+.slide::before{content:"";position:absolute;left:0;top:0;width:100%;height:10px;background:var(--ink)}
+
+/* ===== 2. FIXED 16:9 STAGE (never change) ===== */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--stage-bg)}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg)}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .5s var(--ease)}
+.slide.active{visibility:visible;opacity:1;pointer-events:auto;z-index:1}
+img,video,canvas,svg{max-width:100%;max-height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@page{size:1920px 1080px;margin:0}
+@media print{
+  html,body{width:1920px;height:auto;overflow:visible}
+  .deck-viewport{position:static;overflow:visible}
+  .deck-stage{position:static;width:1920px;height:auto;transform:none!important}
+  .slide{position:relative;visibility:visible!important;opacity:1!important;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .slide:last-child{break-after:auto}
+  .reveal,[data-step]{opacity:1!important;transform:none!important}
+  .draw{stroke-dashoffset:0!important}
+  .bar .t i{width:var(--w)!important}
+  #notes,#progress{display:none!important}
+}
+
+/* ===== 3. TYPE + LAYOUT PRIMITIVES (sizes are stage px: 1920 wide) ===== */
+body{font-family:var(--f-text);color:var(--ink);-webkit-font-smoothing:antialiased}
+.slide{font-size:28px;line-height:1.45} /* base: stray text never falls back to 16px */
+.frame{position:absolute;inset:104px 128px 128px;display:flex;flex-direction:column;gap:40px}
+.center{justify-content:center}
+h1{font:700 128px/.96 var(--f-disp);letter-spacing:-.035em}
+h2{font:700 68px/1.04 var(--f-disp);letter-spacing:-.02em;max-width:24ch}
+h3{font:600 34px/1.2 var(--f-disp);color:var(--ink)}
+.kicker{font:500 22px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.lead{font-size:36px;line-height:1.4;color:var(--ink-2);max-width:40ch}
+p,li{font-size:30px;line-height:1.45;color:var(--ink-2)}
+ul.clean{list-style:none;display:grid;gap:22px}
+ul.clean li{padding-left:34px;position:relative}
+ul.clean li::before{content:"";position:absolute;left:0;top:.55em;width:14px;height:14px;border-radius:3px;background:var(--accent)}
+b,strong{color:var(--ink);font-weight:600}
+.accent{color:var(--accent)} .accent-2{color:var(--accent-2)} .ok{color:var(--ok)} .bad{color:var(--bad)}
+.mono{font-family:var(--f-mono)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;flex:1}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
+.fill{flex:1}
+.fill>.card{justify-content:flex-end}
+.fill>.card p{min-height:2.9em}
+.fill>.card .n{font:700 120px/.9 var(--f-disp);letter-spacing:-.04em;margin-bottom:auto}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--radius);padding:36px 40px;display:flex;flex-direction:column;gap:14px}
+.card .n{font:600 22px var(--f-mono);color:var(--accent)}
+.big{font:700 300px/.82 var(--f-disp);letter-spacing:-.05em;color:var(--accent)}
+.take{margin-top:auto;border-left:5px solid var(--accent);padding:6px 0 6px 28px;font-size:32px;line-height:1.35;color:var(--ink);max-width:62ch}
+table.t{width:100%;border-collapse:collapse}
+table.t th{font:500 20px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:0 24px 18px 0;border-bottom:1.5px solid var(--line)}
+table.t td{font-size:31px;line-height:1.35;color:var(--ink-2);padding:22px 24px 22px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.t td:first-child{color:var(--ink);font-weight:600}
+.bars{display:grid;gap:26px}
+.bar{display:grid;grid-template-columns:260px 1fr 150px;align-items:center;gap:24px;font-size:28px;color:var(--ink-2)}
+.bar .t{height:44px;border-radius:calc(var(--radius) / 2);background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.bar .t i{display:block;height:100%;width:0;background:var(--accent);transition:width 1.2s var(--ease) .4s}
+.slide.in .bar .t i{width:var(--w)}
+.bar b{font:700 36px var(--f-disp);color:var(--ink);text-align:right}
+.ft{position:absolute;left:128px;right:128px;bottom:48px;display:flex;justify-content:space-between;font:500 20px var(--f-mono);letter-spacing:.06em;color:var(--ink-3);z-index:3}
+
+/* ===== 4. MOTION ===== */
+/* entrance: every .reveal fades up when its slide opens; stagger with style="--d:N" */
+.reveal{opacity:0;transform:translateY(28px)}
+.slide.in .reveal{opacity:1;transform:none;transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:calc(var(--d,0) * 120ms + 80ms)}
+/* click steps: data-step="1" appears on the 1st click, data-until="3" hides it again on the 3rd */
+[data-step]{opacity:0;transform:translateY(16px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+[data-step].on{opacity:1;transform:none}
+/* count-up: <b data-count="38" data-suffix="%">38%</b> (write the final value in the HTML so print/PDF shows it) */
+/* bars: <div class="bar"><span>Label</span><div class="t"><i style="--w:72%"></i></div><b>72%</b></div> */
+/* SVG line drawing: <path class="draw" pathLength="1" ...> */
+.draw{stroke-dasharray:1;stroke-dashoffset:1}
+.slide.in .draw{stroke-dashoffset:0;transition:stroke-dashoffset 1.4s var(--ease) calc(var(--d,0) * 120ms + 200ms)}
+
+/* ===== EXAMPLE-SPECIFIC ===== */
+h2{font-size:54px;font-weight:600;max-width:34ch}
+.kicker{color:var(--accent)}
+.track{position:absolute;right:128px;top:60px;display:flex;gap:10px;font:500 18px var(--f-mono);letter-spacing:.08em;color:var(--ink-3)}
+.track span{padding:6px 12px;border:1px solid var(--line);border-radius:4px}
+.track span.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
+.kpi .card{padding:30px 32px}
+.kpi b{font:600 72px/1 var(--f-disp);color:var(--ink);letter-spacing:-.02em}
+.kpi .d{font:500 24px var(--f-mono)}
+.up{color:var(--ok)} .down{color:var(--bad)}
+.src{position:absolute;left:128px;bottom:84px;font:400 19px var(--f-mono);color:var(--ink-3)}
+.so{background:var(--panel);border-radius:6px;padding:36px;display:grid;gap:20px;align-self:stretch;align-content:center}
+.so p{font-size:27px}
+.dec{font-size:28px;border:2px solid var(--accent);border-radius:6px;padding:28px 34px;background:rgba(14,143,134,.06)}
+table.t td{font-size:26px}
+
+/* ===== 5. PRESENTER CHROME (outside the stage) ===== */
+.slide aside.notes{display:none}
+#notes{position:fixed;right:16px;bottom:16px;width:min(560px,92vw);max-height:46vh;overflow:auto;background:rgba(10,14,22,.95);color:#e9eef6;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:16px 20px;font:15px/1.55 system-ui,sans-serif;z-index:100}
+#notes .nh{font-weight:700;opacity:.7;margin-bottom:8px}
+#notes p{font-size:15px;color:inherit;margin:0 0 8px}
+#progress{position:fixed;left:0;bottom:0;height:3px;width:0;background:var(--accent);z-index:99;transition:width .4s var(--ease)}
+</style>
+</head>
+<body>
+<div class="deck-viewport"><div class="deck-stage">
+<section class="slide" aria-label="Title" data-time="0:20">
+  <div class="frame center">
+    <div class="kicker reveal">Steering committee · Q3 2027</div>
+    <h1 class="reveal" style="--d:1;font-size:110px;color:var(--ink)">Q3 business review</h1>
+    <p class="lead reveal" style="--d:2">Kestrel Logistics · operations and finance</p>
+    <p class="mono reveal" style="--d:3;font-size:20px;color:var(--ink-3)">Fictional company and data, for demonstration</p>
+  </div>
+  <aside class="notes"><p>Thirty minutes; one decision requested at the end.</p></aside>
+</section>
+
+<section class="slide" aria-label="Executive summary" data-sec="Q3 review · Fictional data" data-time="1:30">
+  <div class="track"><span class="on">SUMMARY</span><span>KPIS</span><span>REVENUE</span><span>RISKS</span><span>DECISION</span></div>
+  <div class="frame">
+    <div class="kicker reveal">Executive summary</div>
+    <h2 class="reveal" style="--d:1">Service improved and costs fell; capacity in the north is the risk for Q4</h2>
+    <ul class="clean reveal" style="--d:2;margin-top:10px">
+      <li><b>On-time delivery reached 96.2 %</b>, the best quarter on record.</li>
+      <li><b>Cost per parcel fell 4 %</b> after the routing change in July.</li>
+      <li><b>The north depot runs at 94 % capacity</b> and will saturate in November.</li>
+    </ul>
+    <div class="dec reveal" style="--d:3"><b>Decision needed today:</b> lease a temporary site or shift volume south.</div>
+  </div>
+  <aside class="notes"><p>Read the title; it is the whole meeting.</p></aside>
+</section>
+
+<section class="slide" aria-label="KPIs" data-sec="Q3 review · Fictional data" data-time="1:00">
+  <div class="track"><span>SUMMARY</span><span class="on">KPIS</span><span>REVENUE</span><span>RISKS</span><span>DECISION</span></div>
+  <div class="frame">
+    <div class="kicker reveal">Key indicators</div>
+    <h2 class="reveal" style="--d:1">Three of four indicators beat target</h2>
+    <div class="kpi" style="margin-top:30px">
+      <div class="card reveal" style="--d:2"><p>Revenue</p><b>€<span data-count="18.4">18.4</span>M</b><span class="d up">+12 % y/y</span></div>
+      <div class="card reveal" style="--d:3;border-color:var(--accent)"><p>On-time delivery</p><b style="color:var(--accent)"><span data-count="96.2">96.2</span>%</b><span class="d up">+1.4 pt</span></div>
+      <div class="card reveal" style="--d:4"><p>Cost per parcel</p><b>€<span data-count="2.31">2.31</span></b><span class="d up">−4 %</span></div>
+      <div class="card reveal" style="--d:5"><p>Net promoter score</p><b data-count="41">41</b><span class="d down">−3 vs target</span></div>
+    </div>
+  </div>
+  <div class="src">Source: internal finance and operations dashboards, Q3 close (fictional)</div>
+  <aside class="notes"><p>NPS is the one miss; explained by the September strike.</p></aside>
+</section>
+
+<section class="slide" aria-label="Revenue" data-sec="Q3 review · Fictional data" data-time="1:30">
+  <div class="track"><span>SUMMARY</span><span>KPIS</span><span class="on">REVENUE</span><span>RISKS</span><span>DECISION</span></div>
+  <div class="frame">
+    <div class="kicker reveal">Revenue</div>
+    <h2 class="reveal" style="--d:1">Revenue beat plan every month of the quarter</h2>
+    <div class="grid-2" style="grid-template-columns:1.3fr 1fr">
+      <svg viewBox="0 0 900 480" width="900" height="480" class="reveal" style="--d:2" aria-label="Monthly revenue versus plan">
+        <g font-family="IBM Plex Mono" font-size="22" fill="#5F6E85">
+          <path d="M80 420H880" stroke="#0B2545" stroke-width="2"/>
+          <rect x="150" y="190" width="140" height="230" fill="#9FB0C8"/><text x="220" y="455" text-anchor="middle">Jul</text><text x="220" y="175" text-anchor="middle" fill="#0B2545">€5.9M</text>
+          <rect x="400" y="160" width="140" height="260" fill="#9FB0C8"/><text x="470" y="455" text-anchor="middle">Aug</text><text x="470" y="145" text-anchor="middle" fill="#0B2545">€6.1M</text>
+          <rect x="650" y="110" width="140" height="310" fill="#0E8F86"/><text x="720" y="455" text-anchor="middle">Sep</text><text x="720" y="95" text-anchor="middle" fill="#0E8F86">€6.4M</text>
+          <path d="M80 230H820" stroke="#0B2545" stroke-width="2" stroke-dasharray="8 8"/><text x="832" y="226">plan</text><text x="832" y="252">€5.6M</text>
+        </g>
+      </svg>
+      <div class="so reveal" style="--d:3">
+        <p><b>So what.</b> September is the strongest month since launch.</p>
+        <p>Growth came from two new retail accounts, not from price.</p>
+        <p>Q4 plan already includes the peak season uplift.</p>
+      </div>
+    </div>
+  </div>
+  <div class="src">Source: finance ledger, monthly close (fictional)</div>
+  <aside class="notes"><p>Point at September, then the dashed plan line.</p></aside>
+</section>
+
+<section class="slide" aria-label="Risks" data-sec="Q3 review · Fictional data" data-time="1:30">
+  <div class="track"><span>SUMMARY</span><span>KPIS</span><span>REVENUE</span><span class="on">RISKS</span><span>DECISION</span></div>
+  <div class="frame">
+    <div class="kicker reveal">Risks</div>
+    <h2 class="reveal" style="--d:1">North depot capacity is the only red risk</h2>
+    <table class="t reveal" style="--d:2">
+      <thead><tr><th>Risk</th><th>Impact</th><th>Mitigation</th><th>Owner</th></tr></thead>
+      <tbody>
+        <tr><td><span class="bad">●</span> North depot at 94 %</td><td>Late parcels from November</td><td>Decision on next slide</td><td>COO</td></tr>
+        <tr><td><span style="color:#B7791F">●</span> Fuel price</td><td>+2 % cost per parcel</td><td>Hedged until March</td><td>CFO</td></tr>
+        <tr><td><span class="ok">●</span> Driver hiring</td><td>Peak season staffing</td><td>On plan, 38 of 40 hired</td><td>HR</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="notes"><p>Only the first row needs discussion.</p></aside>
+</section>
+
+<section class="slide" aria-label="Decision" data-sec="Q3 review · Fictional data" data-time="2:00">
+  <div class="track"><span>SUMMARY</span><span>KPIS</span><span>REVENUE</span><span>RISKS</span><span class="on">DECISION</span></div>
+  <div class="frame">
+    <div class="kicker reveal">Decision requested</div>
+    <h2 class="reveal" style="--d:1">We recommend a temporary site in the north for Q4</h2>
+    <div class="grid-2" style="align-items:stretch">
+      <div class="card reveal" style="--d:2"><h3>A · Temporary site</h3><p>€310k for 5 months. Keeps on-time above 95 %. Ready in 3 weeks.</p></div>
+      <div class="card reveal" style="--d:3"><h3>B · Shift volume south</h3><p>No new cost. Adds one day to 18 % of northern parcels.</p></div>
+    </div>
+    <div class="dec reveal" style="--d:4"><b>Recommendation: A.</b> The cost is below one month of late-delivery penalties.</div>
+  </div>
+  <aside class="notes"><p>Ask for the decision explicitly, then stop.</p></aside>
+</section>
+
+</div></div>
+<div id="notes" hidden></div>
+<div id="progress"></div>
+<script>
+/* Deck engine: arrows/space/click/swipe/wheel; N notes, F fullscreen, Home/End; #slide-N deep links; [data-count] count-ups.
+   Exposed as window.deck for QA scripts: deck.go(index, 'end'). */
+class Deck{
+  constructor(){
+    this.stage=document.querySelector('.deck-stage');
+    this.slides=[...document.querySelectorAll('.slide')];
+    this.notes=document.getElementById('notes');this.bar=document.getElementById('progress');
+    this.cur=-1;this.step=0;
+    this.footers();this.scale();this.nav();
+    const m=/^#slide-(\d+)$/.exec(location.hash);this.go(m?+m[1]-1:0,0);
+  }
+  footers(){const n=this.slides.length,p=x=>String(x).padStart(2,'0');
+    this.slides.forEach((s,i)=>{if(s.dataset.sec===undefined)return;const f=document.createElement('div');f.className='ft';
+      f.innerHTML=`<span>${s.dataset.sec}</span><span>${p(i+1)} / ${p(n)}</span>`;s.appendChild(f);});}
+  scale(){const f=()=>{const k=Math.min(innerWidth/1920,innerHeight/1080);
+      this.stage.style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`;};
+    f();addEventListener('resize',f);}
+  max(s){return Math.max(0,...[...s.querySelectorAll('[data-step]')].map(e=>+e.dataset.step));}
+  apply(){this.slides[this.cur].querySelectorAll('[data-step]').forEach(e=>{const a=+e.dataset.step,b=e.dataset.until===undefined?Infinity:+e.dataset.until;
+      e.classList.toggle('on',this.step>=a&&this.step<b);});}
+  go(i,step=0){
+    i=Math.max(0,Math.min(i,this.slides.length-1));
+    if(i!==this.cur){
+      if(this.cur>=0)this.slides[this.cur].classList.remove('active','in');
+      this.cur=i;const s=this.slides[i];s.classList.add('active');
+      requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add('in')));
+      this.count(s);this.renderNotes();
+    }
+    this.step=step==='end'?this.max(this.slides[i]):step;this.apply();
+    this.bar.style.width=((i+1)/this.slides.length*100)+'%';
+    try{history.replaceState(null,'','#slide-'+(i+1));}catch(e){}
+  }
+  count(s){
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    s.querySelectorAll('[data-count]').forEach(el=>{
+      const raw=el.dataset.count,to=parseFloat(raw),dec=(raw.split('.')[1]||'').length,pre=el.dataset.prefix||'',suf=el.dataset.suffix||'',t0=performance.now();
+      const f=t=>{const k=Math.min(1,(t-t0)/1400),e=1-Math.pow(1-k,3);
+        el.textContent=pre+(to*e).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec})+suf;if(k<1)requestAnimationFrame(f);};
+      requestAnimationFrame(f);});
+  }
+  next(){const s=this.slides[this.cur];if(this.step<this.max(s)){this.step++;this.apply();}else if(this.cur<this.slides.length-1)this.go(this.cur+1,0);}
+  prev(){if(this.step>0){this.step--;this.apply();}else if(this.cur>0)this.go(this.cur-1,'end');}
+  renderNotes(){const s=this.slides[this.cur],a=s.querySelector('aside.notes'),t=s.dataset.time?' · '+s.dataset.time:'';
+    this.notes.innerHTML=`<div class="nh">${String(this.cur+1).padStart(2,'0')} · ${s.getAttribute('aria-label')||''}${t}</div>`+(a?a.innerHTML:'<p>No notes.</p>');}
+  nav(){
+    addEventListener('keydown',e=>{
+      if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();this.next();}
+      else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();this.prev();}
+      else if(e.key==='Home')this.go(0,0);
+      else if(e.key==='End')this.go(this.slides.length-1,'end');
+      else if(e.key==='n'||e.key==='N')this.notes.hidden=!this.notes.hidden;
+      else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}
+    });
+    document.querySelector('.deck-viewport').addEventListener('click',e=>{
+      if(e.target.closest('a,button,input,select,textarea,[data-interactive]'))return;
+      e.clientX<innerWidth*.25?this.prev():this.next();});
+    let x0=null;
+    addEventListener('touchstart',e=>{x0=e.touches[0].clientX;},{passive:true});
+    addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)dx<0?this.next():this.prev();x0=null;});
+    let lock=false;
+    addEventListener('wheel',e=>{if(e.target.closest('#notes')||lock||Math.abs(e.deltaY)<30)return;lock=true;setTimeout(()=>lock=false,700);e.deltaY>0?this.next():this.prev();},{passive:true});
+  }
+}
+window.deck=new Deck();
+</script>
+</body>
+</html>
